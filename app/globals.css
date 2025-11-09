@@ -1,0 +1,419 @@
+@import "tailwindcss";
+
+:root {
+  --background: #ffffff;
+  --foreground: #171717;
+  --milessia-black: #0A0A0A;
+  --milessia-offwhite: #F5F5F0;
+  --milessia-terracotta: #C7522A;
+  --milessia-gold: #D4AF37;
+  --milessia-darkGrey: #2A2A2A;
+  --milessia-midGrey: #8B8B8B;
+  --milessia-lightGrey: #D4D4D4;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-milessia-black: var(--milessia-black);
+  --color-milessia-offwhite: var(--milessia-offwhite);
+  --color-milessia-terracotta: var(--milessia-terracotta);
+  --color-milessia-gold: var(--milessia-gold);
+  --color-milessia-darkGrey: var(--milessia-darkGrey);
+  --color-milessia-midGrey: var(--milessia-midGrey);
+  --color-milessia-lightGrey: var(--milessia-lightGrey);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0a0a0a;
+    --foreground: #ededed;
+  }
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-inter, Arial), Helvetica, sans-serif;
+}
+
+/* Font helpers to map Google font variables to utility-like classes */
+.font-playfair { font-family: var(--font-playfair), serif; }
+.font-dmsans { font-family: var(--font-dmsans), sans-serif; }
+.font-inter { font-family: var(--font-inter), system-ui, sans-serif; }
+
+/* Navigation Styles */
+.navigation-header {
+  position: sticky;
+  top: 0;
+  background: white;
+  z-index: 100;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+/* Navigation Rectangle Links */
+.nav-link-rect {
+  padding: 8px 16px;
+  margin: 0 4px;
+  text-decoration: none;
+  color: black;
+  border: 1px solid transparent;
+  transition: all 0.2s ease;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--font-dmsans), sans-serif;
+}
+
+.nav-link-rect:hover,
+.nav-active {
+  border: 1px solid black;
+}
+
+/* Regular nav links (right side) */
+.nav-link {
+  transition: opacity 0.3s ease;
+  cursor: pointer;
+  text-decoration: none;
+  color: black;
+  font-family: var(--font-dmsans), sans-serif;
+}
+
+.nav-link:hover {
+  opacity: 0.6;
+}
+
+.nav-icon {
+  transition: all 0.3s ease;
+  padding: 8px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.nav-icon:hover {
+  opacity: 0.6;
+}
+
+/* Minimal Icons (Updated) */
+.nav-icon-minimal {
+  transition: all 0.3s ease;
+  padding: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  color: black;
+}
+
+.nav-icon-minimal:hover {
+  opacity: 0.6;
+}
+
+/* Cart Active State (Green) */
+.cart-active {
+  background-color: #10b981 !important;
+  color: white !important;
+}
+
+.cart-active:hover {
+  background-color: #059669 !important;
+  opacity: 1 !important;
+}
+
+/* Cart Active State (Green) - Minimal */
+.cart-active-minimal {
+  background-color: #10b981 !important;
+  color: white !important;
+  border-radius: 50%;
+}
+
+.cart-active-minimal:hover {
+  background-color: #059669 !important;
+  opacity: 1 !important;
+}
+
+.nav-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  background: black;
+  color: white;
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: 10px;
+  min-width: 16px;
+  height: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  font-family: var(--font-dmsans), sans-serif;
+}
+
+.cart-active .nav-badge {
+  background: white !important;
+  color: #10b981 !important;
+}
+
+/* Badge Styling - Minimal */
+.nav-badge-minimal {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  background: black;
+  color: white;
+  font-size: 9px;
+  font-weight: 600;
+  padding: 2px 5px;
+  border-radius: 8px;
+  min-width: 14px;
+  height: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  font-family: var(--font-dmsans), sans-serif;
+}
+
+.cart-active-minimal .nav-badge-minimal {
+  background: white;
+  color: #10b981;
+}
+
+/* Dropdown Styles (Left-aligned like Balenciaga) */
+.nav-dropdown {
+  position: relative;
+}
+
+.dropdown-menu {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  margin-top: 8px;
+  width: 240px;
+  background: white;
+  border: 1px solid black;
+  z-index: 200;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-10px);
+  transition: all 0.3s ease;
+}
+
+.nav-dropdown:hover .dropdown-menu {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+
+.dropdown-content {
+  padding: 24px;
+}
+
+.dropdown-item {
+  display: block;
+  padding: 8px 0;
+  text-decoration: none;
+  color: black;
+  font-size: 13px;
+  font-family: var(--font-dmsans), sans-serif;
+  transition: opacity 0.3s ease;
+}
+
+.dropdown-item:hover {
+  opacity: 0.6;
+}
+
+.dropdown-item.main-item {
+  font-weight: 500;
+  border-bottom: 1px solid #e5e5e5;
+  padding-bottom: 12px;
+  margin-bottom: 16px;
+}
+
+.dropdown-section {
+  margin-bottom: 20px;
+}
+
+.dropdown-section:last-child {
+  margin-bottom: 0;
+}
+
+.dropdown-section-title {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: #666;
+  margin-bottom: 8px;
+  font-family: var(--font-dmsans), sans-serif;
+}
+
+/* Logo centering */
+.logo {
+  font-weight: 300;
+  letter-spacing: 0.2em;
+  font-family: var(--font-playfair), serif;
+}
+
+.dropdown-divider {
+  height: 1px;
+  background: #e5e5e5;
+  margin: 16px 0;
+}
+
+.dropdown-categories {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.dropdown-category-item {
+  display: block;
+  padding: 6px 0;
+  text-decoration: none;
+  color: black;
+  font-size: 13px;
+  transition: opacity 0.3s ease;
+  text-align: left;
+  font-family: var(--font-dmsans), sans-serif;
+}
+
+.dropdown-category-item:hover {
+  opacity: 0.6;
+}
+
+/* Search Bar Animation */
+.search-bar-container {
+  transition: all 0.3s ease-in-out;
+}
+
+/* Töpfe Pages Styling */
+.collection-card {
+  transition: all 0.3s ease;
+}
+
+.collection-card:hover {
+  transform: translateY(-2px);
+}
+
+.category-header {
+  border-bottom: 1px solid #e5e5e5;
+}
+
+.breadcrumbs a {
+  transition: color 0.3s ease;
+}
+
+.breadcrumbs a:hover {
+  color: black;
+}
+
+/* Products placeholder */
+.products-section {
+  min-height: 400px;
+}
+
+/* Mobile Responsive */
+@media (max-width: 1024px) {
+  .dropdown-menu {
+    width: 280px;
+  }
+}
+
+@media (max-width: 768px) {
+  .nav-link-rect {
+    padding: 6px 12px;
+    margin: 0 2px;
+    font-size: 12px;
+  }
+  
+  .navigation-header .flex {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  
+  .navigation-header .absolute {
+    position: relative;
+    transform: none;
+    order: -1;
+    width: 100%;
+    text-align: center;
+    margin-bottom: 16px;
+  }
+  
+  .dropdown-menu {
+    width: 200px;
+    position: static;
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    border: none;
+    box-shadow: none;
+    margin-top: 0;
+  }
+}
+
+/* Animated Button Styles */
+.animated-button-container {
+  display: inline-block;
+  margin: 8px;
+}
+
+.animated-button {
+  position: relative;
+  background: white;
+  border: 1px solid white;
+  padding: 16px 32px;
+  text-decoration: none;
+  color: black;
+  font-size: 12px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  cursor: pointer;
+  overflow: hidden;
+  transition: all 0.4s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 200px;
+  height: 56px;
+  font-family: var(--font-dmsans), sans-serif;
+}
+
+.button-text {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  transition: transform 0.4s ease;
+}
+
+.primary-text {
+  transform: translateY(0);
+}
+
+.hover-text {
+  transform: translateY(100%);
+}
+
+.animated-button:hover .primary-text {
+  transform: translateY(-100%);
+}
+
+.animated-button:hover .hover-text {
+  transform: translateY(0);
+}
+
+.animated-button:hover {
+  background: black;
+  color: white;
+  border-color: black;
+}
