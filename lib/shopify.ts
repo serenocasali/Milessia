@@ -1,9 +1,11 @@
 export type ProductImage = { 
-  id: string; 
+  id?: string;
   src?: string; 
   url?: string;
   alt?: string;
   altText?: string;
+  width?: number;
+  height?: number;
 };
 
 export type Product = {
@@ -16,90 +18,366 @@ export type Product = {
   images: ProductImage[];
   metafields?: Record<string, string | undefined>;
   tags?: string[];
+  description?: string;
+  descriptionHtml?: string;
 };
 
-export async function getProduct(handle: string): Promise<Product | null> {
-  const storeDomain = process.env.NEXT_PUBLIC_SHOPIFY_STORE_DOMAIN;
-  const storefrontToken = process.env.NEXT_PUBLIC_SHOPIFY_STOREFRONT_ACCESS_TOKEN;
+const domain = process.env.NEXT_PUBLIC_SHOPIFY_STORE_DOMAIN!;
+const storefrontAccessToken = process.env.NEXT_PUBLIC_SHOPIFY_STOREFRONT_ACCESS_TOKEN!;
 
-  // Pre-request diagnostics
-  console.log("=== SHOPIFY API REQUEST ===");
-  console.log("Handle:", handle);
-  console.log("Endpoint:", `https://${storeDomain}/api/2024-10/graphql.json`);
-  console.log("Has Token:", !!storefrontToken);
-  console.log("===========================");
+const shopifyEndpoint = `https://${domain}/api/2024-01/graphql.json`;
 
+async function shopifyFetch({
+  query,
+  variables,
+}: {
+  query: string;
+  variables?: any;
+}) {
+  try {
+    const result = await fetch(shopifyEndpoint, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Shopify-Storefront-Access-Token": storefrontAccessToken,
+      },
+      body: JSON.stringify({ query, variables }),
+      next: { revalidate: 60 },
+    });
+
+    if (!result.ok) {
+      console.error("Shopify API Error:", result.status, result.statusText);
+      return { data: null, error: `HTTP Error: ${result.status}` };
+    }
+
+    return await result.json();
+  } catch (error) {
+    console.error("Shopify Fetch Error:", error);
+    return { data: null, error: String(error) };
+  }
+}
+
+function formatPrice(amount?: string, currencyCode?: string) {
+  if (!amount || !currencyCode) return undefined;
+  const numericAmount = Number.parseFloat(amount);
+  if (Number.isNaN(numericAmount)) return undefined;
+  return `${currencyCode} ${numericAmount.toFixed(0)}`;
+}
+
+function normalizeProduct(product: any): Product {
+  const amount = product.priceRange?.minVariantPrice?.amount as string | undefined;
+  const currency = product.priceRange?.minVariantPrice?.currencyCode as
+    | string
+    | undefined;
+
+  const images: ProductImage[] = (product.images?.edges ?? []).map(
+    (edge: any, index: number) => ({
+      id: edge.node.id ?? String(index + 1),
+      url: edge.node.url,
+      altText: edge.node.altText ?? product.title,
+      width: edge.node.width,
+      height: edge.node.height,
+    })
+  );
+
+  return {
+    id: product.id,
+    handle: product.handle,
+    title: product.title,
+    description: product.description,
+    descriptionHtml: product.descriptionHtml,
+    shortDescription: product.description,
+    price: formatPrice(amount, currency),
+    images,
+    metafields: undefined,
+    tags: product.tags,
+  };
+}
+
+// Get all products
+export async function getAllProducts() {
   const query = `
-    query getProduct($handle: String!) {
+    query GetAllProducts {
+      products(first: 100) {
+        edges {
+          node {
+            id
+            title
+            handle
+            description
+            tags
+            priceRange {
+              minVariantPrice {
+                amount
+                currencyCode
+              }
+            }
+            images(first: 5) {
+              edges {
+                node {
+                  url
+                  altText
+                  width
+                  height
+                }
+              }
+            }
+            variants(first: 10) {
+              edges {
+                node {
+                  id
+                  title
+                  priceV2 {
+                    amount
+                    currencyCode
+                  }
+                  availableForSale
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  `;
+
+  const response = await shopifyFetch({ query });
+
+  if (response.error) {
+    console.error("Error fetching products:", response.error);
+    return [];
+  }
+
+  return response.data?.products?.edges?.map((edge: any) => edge.node) || [];
+}
+
+export async function getProducts(): Promise<Product[]> {
+  const products = await getAllProducts();
+  return products.map((product: any) => normalizeProduct(product));
+}
+
+// Get single product by handle
+export async function getProduct(handle: string): Promise<Product | null> {
+  const query = `
+    query GetProduct($handle: String!) {
       product(handle: $handle) {
         id
         title
         handle
         description
-        priceRange { minVariantPrice { amount currencyCode } }
-        images(first: 5) { edges { node { url altText id } } }
-        variants(first: 1) { edges { node { id title priceV2 { amount currencyCode } } } }
+        descriptionHtml
+        tags
+        priceRange {
+          minVariantPrice {
+            amount
+            currencyCode
+          }
+          maxVariantPrice {
+            amount
+            currencyCode
+          }
+        }
+        images(first: 10) {
+          edges {
+            node {
+              url
+              altText
+              width
+              height
+            }
+          }
+        }
+        variants(first: 10) {
+          edges {
+            node {
+              id
+              title
+              priceV2 {
+                amount
+                currencyCode
+              }
+              availableForSale
+              selectedOptions {
+                name
+                value
+              }
+            }
+          }
+        }
+        collections(first: 5) {
+          edges {
+            node {
+              title
+              handle
+            }
+          }
+        }
       }
     }
   `;
 
-  const endpoint = `https://${storeDomain}/api/2024-10/graphql.json`;
+  const response = await shopifyFetch({
+    query,
+    variables: { handle },
+  });
 
-  try {
-    const res = await fetch(endpoint, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-Shopify-Storefront-Access-Token": storefrontToken || "",
-      },
-      body: JSON.stringify({ query, variables: { handle } }),
-      next: { revalidate: 30 },
-    });
+  if (response.error) {
+    console.error("Error fetching product:", response.error);
+    return null;
+  }
 
-    const json = await res.json();
-    console.log("Shopify Response:", JSON.stringify(json, null, 2));
+  const product = response.data?.product;
+  if (!product) return null;
 
-    if (json.errors) {
-      console.error("=== SHOPIFY GRAPHQL ERRORS ===");
-      console.error("Number of errors:", json.errors.length);
-      json.errors.forEach((error: any, index: number) => {
-        console.error(`\nError #${index + 1}:`);
-        console.error("Message:", error.message);
-        console.error("Path:", error.path);
-        console.error("Locations:", JSON.stringify(error.locations, null, 2));
-        console.error("Extensions:", JSON.stringify(error.extensions, null, 2));
-      });
-      console.error("\nFull error response:", JSON.stringify(json, null, 2));
-      console.error("================================");
+  return normalizeProduct(product);
+}
+
+// Get all collections
+export async function getAllCollections() {
+  const query = `
+    query GetAllCollections {
+      collections(first: 50) {
+        edges {
+          node {
+            id
+            title
+            handle
+            description
+            image {
+              url
+              altText
+              width
+              height
+            }
+            products(first: 1) {
+              edges {
+                node {
+                  id
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  `;
+
+  const response = await shopifyFetch({ query });
+
+  if (response.error) {
+    console.error("Error fetching collections:", response.error);
+    return [];
+  }
+
+  return response.data?.collections?.edges?.map((edge: any) => edge.node) || [];
+}
+
+// Get products by collection
+export async function getCollectionProducts(handle: string) {
+  const query = `
+    query GetCollectionProducts($handle: String!) {
+      collection(handle: $handle) {
+        id
+        title
+        handle
+        description
+        image {
+          url
+          altText
+        }
+        products(first: 100) {
+          edges {
+            node {
+              id
+              title
+              handle
+              description
+              priceRange {
+                minVariantPrice {
+                  amount
+                  currencyCode
+                }
+              }
+              images(first: 5) {
+                edges {
+                  node {
+                    url
+                    altText
+                  }
+                }
+              }
+              variants(first: 10) {
+                edges {
+                  node {
+                    id
+                    title
+                    priceV2 {
+                      amount
+                      currencyCode
+                    }
+                    availableForSale
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  `;
+
+  const response = await shopifyFetch({
+    query,
+    variables: { handle },
+  });
+
+  if (response.error) {
+    console.error("Error fetching collection products:", response.error);
       return null;
     }
 
-    const p = json.data?.product;
-    if (!p) return null;
-
-    const amount = p.priceRange?.minVariantPrice?.amount as string | undefined;
-    const currency = p.priceRange?.minVariantPrice?.currencyCode as string | undefined;
-    const price = amount && currency ? `${currency} ${parseFloat(amount).toFixed(0)}` : undefined;
-
-    const images: ProductImage[] = (p.images?.edges ?? []).map((e: any, i: number) => ({
-      id: e.node.id ?? String(i + 1),
-      src: `url(${e.node.url})`,
-      alt: e.node.altText ?? p.title,
-    }));
-
-    return {
-      handle: p.handle,
-      title: p.title,
-      price,
-      shortDescription: p.description,
-      images,
-      metafields: undefined,
-      tags: undefined,
-    };
-  } catch (err) {
-    console.error("Error fetching product:", err);
-    return null;
-  }
+  return response.data?.collection || null;
 }
 
+// Create checkout
+export async function createCheckout(lineItems: any[]) {
+  const query = `
+    mutation CheckoutCreate($input: CheckoutCreateInput!) {
+      checkoutCreate(input: $input) {
+        checkout {
+          id
+          webUrl
+          lineItems(first: 10) {
+            edges {
+              node {
+                title
+                quantity
+              }
+            }
+          }
+        }
+        checkoutUserErrors {
+          code
+          field
+          message
+        }
+      }
+    }
+  `;
 
+  const response = await shopifyFetch({
+    query,
+    variables: {
+      input: { lineItems },
+    },
+  });
+
+  if (response.error) {
+    console.error("Error creating checkout:", response.error);
+    return null;
+  }
+
+  return response.data?.checkoutCreate?.checkout || null;
+}
+
+export { shopifyFetch };
