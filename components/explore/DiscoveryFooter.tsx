@@ -26,19 +26,19 @@ export default function DiscoveryFooter() {
       
       <div className="space-y-1 md:space-y-2">
         <Link
-          href="/studio/all?atmosphere=paris-montmartre"
+          href="/pflanzen/all?atmosphere=paris-montmartre"
           className="block font-dmsans text-[11px] md:text-sm hover:underline text-black"
         >
           Browse by Atmosphere →
         </Link>
         <Link
-          href="/studio/all?form=grandeur"
+          href="/pflanzen/all?form=grandeur"
           className="block font-dmsans text-[11px] md:text-sm hover:underline text-black"
         >
           Browse by Form →
         </Link>
         <Link
-          href="/studio/all"
+          href="/pflanzen/all"
           className="block font-dmsans text-[11px] md:text-sm hover:underline text-black"
         >
           View All Plants →

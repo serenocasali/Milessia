@@ -4,10 +4,12 @@ import Image from "next/image";
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import Masonry from "react-masonry-css";
-import { ShoppingBag, ChevronDown, Heart, User, Search } from "lucide-react";
+import { ShoppingBag, ChevronDown, Heart, User, Search, X } from "lucide-react";
 import Link from "next/link";
 import { FILTER_CONFIG } from "@/lib/filters";
 import PinterestMoodboardClient from "@/components/PinterestMoodboardClient";
+import { useCart } from "@/contexts/CartContext";
+import { useWishlist } from "@/contexts/WishlistContext";
 
 const colors = {
   black: "#0A0A0A",
@@ -37,8 +39,26 @@ function Navigation() {
   const [isExploreOpen, setIsExploreOpen] = useState(false);
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
   const [mobileOpen, setMobileOpen] = useState<{ [key: string]: boolean }>({});
-  const [cartCount, setCartCount] = useState(0);
-  const [wishlistCount, setWishlistCount] = useState(0);
+  const [cartOpen, setCartOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchResults, setSearchResults] = useState<any[]>([]);
+  const { cartItems, cartCount, cartTotal, updateQuantity, removeFromCart } = useCart();
+  const { wishlistCount } = useWishlist();
+
+  // Meist gesuchte Begriffe
+  const popularSearches = [
+    'Monstera',
+    'Grandeur',
+    'Petite',
+    'Töpfe Minimal',
+    'Winter 25',
+    'Hotel Marrakech',
+  ];
+  const showSearchBar =
+    activeDropdown === "pflanzen" ||
+    activeDropdown === "toepfe" ||
+    activeDropdown === "explore";
 
   useEffect(() => {
     // Set active dropdown when any opens
@@ -48,39 +68,6 @@ function Navigation() {
     else setActiveDropdown(null);
   }, [isPflanzenOpen, isToepfeOpen, isExploreOpen]);
 
-  useEffect(() => {
-    // Simple localStorage check for counts
-    const updateCounts = () => {
-      try {
-        const cart = JSON.parse(localStorage.getItem("milessia-cart") || '{"items":[]}');
-        const wishlist = JSON.parse(localStorage.getItem("milessia-wishlist") || '{"items":[]}');
-        
-        setCartCount(cart.items?.length || 0);
-        setWishlistCount(wishlist.items?.length || 0);
-      } catch (error) {
-        setCartCount(0);
-        setWishlistCount(0);
-      }
-    };
-    
-    updateCounts();
-    
-    // Listen for storage changes
-    window.addEventListener("storage", updateCounts);
-    // Also listen for custom events from cart/wishlist updates
-    window.addEventListener("cartUpdated", updateCounts);
-    window.addEventListener("wishlistUpdated", updateCounts);
-    
-    // Poll for updates (in case Zustand updates localStorage)
-    const interval = setInterval(updateCounts, 500);
-    
-    return () => {
-      window.removeEventListener("storage", updateCounts);
-      window.removeEventListener("cartUpdated", updateCounts);
-      window.removeEventListener("wishlistUpdated", updateCounts);
-      clearInterval(interval);
-    };
-  }, []);
 
   useEffect(() => {
     const onResize = () => {
@@ -93,6 +80,37 @@ function Navigation() {
     return () => window.removeEventListener("resize", onResize);
   }, []);
 
+  // ESC Key zum Schließen des Search Overlays
+  useEffect(() => {
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setSearchOpen(false);
+        setSearchQuery('');
+      }
+    };
+
+    if (searchOpen) {
+      document.addEventListener('keydown', handleEscape);
+    }
+
+    return () => {
+      document.removeEventListener('keydown', handleEscape);
+    };
+  }, [searchOpen]);
+
+  // Body Scroll verhindern wenn Search offen ist
+  useEffect(() => {
+    if (searchOpen) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = 'unset';
+    }
+
+    return () => {
+      document.body.style.overflow = 'unset';
+    };
+  }, [searchOpen]);
+
   const closeOverlay = () => {
     setIsPflanzenOpen(false);
     setIsToepfeOpen(false);
@@ -102,14 +120,17 @@ function Navigation() {
 
   return (
     <>
-      <nav className="fixed inset-x-0 top-0 z-[1000] w-screen bg-white border-b border-black">
+      <nav
+        className="fixed top-0 left-0 right-0 z-50 bg-white border-b border-black"
+        onMouseLeave={closeOverlay}
+      >
         {/* Main Navigation Bar */}
         <div className="relative flex items-center justify-between px-6 md:px-10 py-4">
         {/* Left Navigation */}
         <div className="hidden lg:flex items-center gap-6 md:gap-8">
           <Link
             href="/winter-25"
-            className="font-dmsans text-[11px] font-medium uppercase tracking-[0.15em] text-black hover:opacity-60 transition-opacity duration-200"
+            className="font-dmsans text-[11px] font-medium uppercase tracking-[0.15em] text-black hover:border hover:border-black hover:px-2 hover:py-1 transition-all duration-200"
           >
             Winter 25
           </Link>
@@ -120,7 +141,7 @@ function Navigation() {
             onMouseEnter={() => setIsPflanzenOpen(true)}
             onMouseLeave={() => setIsPflanzenOpen(false)}
           >
-            <button className="font-dmsans text-[11px] font-medium uppercase tracking-[0.15em] text-black hover:opacity-60 transition-opacity duration-200 flex items-center gap-1">
+            <button className="font-dmsans text-[11px] font-medium uppercase tracking-[0.15em] text-black hover:border hover:border-black hover:px-2 hover:py-1 transition-all duration-200 flex items-center gap-1">
               Pflanzen
               <ChevronDown
                 size={12}
@@ -131,7 +152,7 @@ function Navigation() {
             {isPflanzenOpen && (
               <div className="dropdown-menu left-0 opacity-0 pointer-events-none">
                 <div className="dropdown-content">
-                  <Link href="/studio/all" className="dropdown-item main-item">
+                  <Link href="/pflanzen/all" className="dropdown-item main-item">
                     Alle Pflanzen
                   </Link>
                 </div>
@@ -145,7 +166,7 @@ function Navigation() {
             onMouseEnter={() => setIsToepfeOpen(true)}
             onMouseLeave={() => setIsToepfeOpen(false)}
           >
-            <button className="font-dmsans text-[11px] font-medium uppercase tracking-[0.15em] text-black hover:opacity-60 transition-opacity duration-200 flex items-center gap-1">
+            <button className="font-dmsans text-[11px] font-medium uppercase tracking-[0.15em] text-black hover:border hover:border-black hover:px-2 hover:py-1 transition-all duration-200 flex items-center gap-1">
               Töpfe
               <ChevronDown
                 size={12}
@@ -156,8 +177,34 @@ function Navigation() {
             {isToepfeOpen && (
               <div className="dropdown-menu left-0 opacity-0 pointer-events-none">
                 <div className="dropdown-content">
-                  <Link href="/toepfe" className="dropdown-item main-item">
-                    Alle Töpfe
+                  <Link href="/toepfe/all" className="dropdown-item main-item">
+                    ALLE TÖPFE
+                  </Link>
+                  
+                  <div className="border-t border-gray-300 my-3" />
+
+                  <p className="text-xs uppercase tracking-wider text-gray-600 mb-4">
+                    DISCOVER
+                  </p>
+                  
+                  <Link href="/toepfe/sicilia" className="dropdown-item">
+                    SICILIA
+                  </Link>
+                  
+                  <Link href="/toepfe/studio" className="dropdown-item">
+                    STUDIO
+                  </Link>
+                  
+                  <Link href="/toepfe/minimal" className="dropdown-item">
+                    MINIMAL
+                  </Link>
+                  
+                  <Link href="/toepfe/vintage" className="dropdown-item">
+                    VINTAGE
+                  </Link>
+                  
+                  <Link href="/toepfe/essentials" className="dropdown-item">
+                    ESSENTIALS
                   </Link>
                 </div>
               </div>
@@ -170,7 +217,7 @@ function Navigation() {
             onMouseEnter={() => setIsExploreOpen(true)}
             onMouseLeave={() => setIsExploreOpen(false)}
           >
-            <button className="font-dmsans text-[11px] font-medium uppercase tracking-[0.15em] text-black hover:opacity-60 transition-opacity duration-200 flex items-center gap-1">
+            <button className="font-dmsans text-[11px] font-medium uppercase tracking-[0.15em] text-black hover:border hover:border-black hover:px-2 hover:py-1 transition-all duration-200 flex items-center gap-1">
               Explore
               <ChevronDown
                 size={12}
@@ -181,9 +228,13 @@ function Navigation() {
             {isExploreOpen && (
               <div className="dropdown-menu left-0 opacity-0 pointer-events-none">
                 <div className="dropdown-content">
-                  <Link href="/explore" className="dropdown-item">
-                    Explore
+                  <Link href="/explore" className="dropdown-item main-item">
+                    ALLE PRODUKTE
                   </Link>
+                  
+                  <p className="text-xs text-gray-600 mt-4">
+                    Zufällige Auswahl aus allen Kollektionen
+                  </p>
                 </div>
               </div>
             )}
@@ -231,6 +282,21 @@ function Navigation() {
             Client Services
           </Link>
 
+          {/* Collection Links */}
+          <Link
+            href="/c/plants"
+            className="hidden lg:block font-dmsans text-[11px] font-medium uppercase tracking-[0.15em] text-black hover:opacity-60 transition-opacity duration-200"
+          >
+            Collections
+          </Link>
+
+          <Link
+            href="/cart"
+            className="hidden lg:block font-dmsans text-[11px] font-medium uppercase tracking-[0.15em] text-black hover:opacity-60 transition-opacity duration-200"
+          >
+            Cart
+          </Link>
+
           <Link
             href="/login"
             className="hidden lg:block font-dmsans text-[11px] font-medium uppercase tracking-[0.15em] text-black hover:opacity-60 transition-opacity duration-200"
@@ -238,55 +304,105 @@ function Navigation() {
             Login
           </Link>
 
-          {/* Wishlist */}
+          {/* Search Icon */}
+          <button 
+            onClick={() => setSearchOpen(true)}
+            className="nav-icon p-2 hover:opacity-60 transition-opacity duration-200"
+            aria-label="Search"
+          >
+            <svg 
+              width="22" 
+              height="22" 
+              viewBox="0 0 24 24" 
+              fill="none" 
+              stroke="currentColor" 
+              strokeWidth="1.5"
+              className="text-black"
+            >
+              <circle cx="11" cy="11" r="8"/>
+              <path d="m21 21-4.35-4.35"/>
+            </svg>
+          </button>
+
+          {/* Wishlist - Bookmark Icon */}
           <Link
             href="/wishlist"
             className="nav-icon relative p-2 hover:opacity-60 transition-opacity duration-200"
           >
-            <Heart size={18} strokeWidth={1.5} className="text-black" />
+            <svg
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              className="text-black"
+            >
+              <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+            </svg>
             {wishlistCount > 0 && (
               <span className="nav-badge">{wishlistCount}</span>
             )}
           </Link>
 
-          {/* Cart with Green State */}
-          <Link
-            href="/cart"
-            className={`nav-icon relative p-2 transition-all duration-200 ${
-              cartCount > 0 ? "cart-active" : "hover:opacity-60"
-            }`}
-          >
-            <ShoppingBag
-              size={18}
-              strokeWidth={1.5}
-              className={cartCount > 0 ? "text-white" : "text-black"}
-            />
+          {/* Cart with Orange Badge */}
+          <div className="relative">
+            <button 
+              onClick={() => setCartOpen(true)}
+              className="nav-icon p-2 hover:opacity-60 transition-opacity duration-200"
+            >
+              <ShoppingBag
+                size={22}
+                strokeWidth={1.5}
+                className="text-black"
+              />
+            </button>
             {cartCount > 0 && (
-              <span className="nav-badge">{cartCount}</span>
+              <div className="absolute -top-2 -right-2 w-5 h-5 bg-orange-500 rounded-full flex items-center justify-center z-10">
+                <span className="text-white text-xs font-bold">
+                  {cartCount}
+                </span>
+              </div>
             )}
-          </Link>
+          </div>
         </div>
       </div>
 
         {/* Search Bar */}
-        <div className="border-t border-[#E5E5E5] px-6 md:px-10 py-3">
-          <div className="relative max-w-md">
-            <Search
-              size={16}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-[#999]"
-            />
-            <input
-              type="text"
-              placeholder="WHAT ARE YOU LOOKING FOR?"
-              className="w-full pl-10 pr-4 py-2 font-dmsans text-[11px] uppercase tracking-[0.15em] placeholder-[#999] border-none focus:outline-none bg-transparent"
-            />
+        {showSearchBar && (
+          <div className="border-t border-[#E5E5E5] bg-[#F2F2F2] px-6 md:px-10 py-3 transition-opacity duration-300">
+            <div className="relative max-w-md">
+              <Search
+                size={16}
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-[#999]"
+              />
+              <input
+                type="text"
+                placeholder="WHAT ARE YOU LOOKING FOR?"
+                className="w-full pl-10 pr-4 py-2 font-dmsans text-[11px] uppercase tracking-[0.15em] placeholder-[#999] border-none focus:outline-none bg-transparent"
+              />
+            </div>
           </div>
-        </div>
+        )}
 
       {/* Mobile Menu */}
       {open && (
         <div className="lg:hidden bg-white border-t border-[#E5E5E5] max-h-[80vh] overflow-y-auto">
           <div className="px-10 py-4 flex flex-col gap-2">
+            <Link
+              href="/cart"
+              className="font-dmsans text-[11px] font-medium uppercase tracking-[0.15em] text-black py-2"
+              onClick={() => setOpen(false)}
+            >
+              Cart
+            </Link>
+            <Link
+              href="/c/plants"
+              className="font-dmsans text-[11px] font-medium uppercase tracking-[0.15em] text-black py-2"
+              onClick={() => setOpen(false)}
+            >
+              Collections
+            </Link>
             <Link
               href="/winter-25"
               className="font-dmsans text-[11px] font-medium uppercase tracking-[0.15em] text-black py-2"
@@ -313,60 +429,53 @@ function Navigation() {
               {mobileOpen.pflanzen && (
                 <div className="pl-4 py-2 space-y-1">
                   <Link
-                    href="/studio/all"
+                    href="/pflanzen/all"
                     className="block font-dmsans text-[11px] uppercase tracking-[0.15em] text-black py-1"
                     onClick={() => setOpen(false)}
                   >
                     Alle Pflanzen
                   </Link>
                   <Link
-                    href="/studio/havanna-art-gallery"
+                    href="/pflanzen/hotel-marrakech"
                     className="block font-dmsans text-[11px] uppercase tracking-[0.15em] text-black py-1"
                     onClick={() => setOpen(false)}
                   >
-                    Havanna Art Gallery
+                    Hotel Marrakech
                   </Link>
                   <Link
-                    href="/studio/tokyo-loft"
+                    href="/pflanzen/berlin-loft"
                     className="block font-dmsans text-[11px] uppercase tracking-[0.15em] text-black py-1"
                     onClick={() => setOpen(false)}
                   >
-                    Tokyo Loft
+                    Berlin Loft
                   </Link>
                   <Link
-                    href="/studio/casa-firenze"
+                    href="/pflanzen/rio-de-janeiro-studio"
                     className="block font-dmsans text-[11px] uppercase tracking-[0.15em] text-black py-1"
                     onClick={() => setOpen(false)}
                   >
-                    Casa Firenze
+                    Rio de Janeiro Studio
                   </Link>
                   <Link
-                    href="/studio/classic"
+                    href="/pflanzen/palermo-sharehouse"
                     className="block font-dmsans text-[11px] uppercase tracking-[0.15em] text-black py-1"
                     onClick={() => setOpen(false)}
                   >
-                    Classic
+                    Palermo Sharehouse
                   </Link>
                   <Link
-                    href="/studio/grandeur"
+                    href="/pflanzen/copenhagen-atelier"
                     className="block font-dmsans text-[11px] uppercase tracking-[0.15em] text-black py-1"
                     onClick={() => setOpen(false)}
                   >
-                    Grandeur
+                    Copenhagen Atelier
                   </Link>
                   <Link
-                    href="/studio/petite"
+                    href="/pflanzen/fundus-oase"
                     className="block font-dmsans text-[11px] uppercase tracking-[0.15em] text-black py-1"
                     onClick={() => setOpen(false)}
                   >
-                    Petite
-                  </Link>
-                  <Link
-                    href="/studio/oasis-05"
-                    className="block font-dmsans text-[11px] uppercase tracking-[0.15em] text-black py-1"
-                    onClick={() => setOpen(false)}
-                  >
-                    Oasis-05
+                    Fundus Oase
                   </Link>
                 </div>
               )}
@@ -502,85 +611,65 @@ function Navigation() {
               className="w-[320px] bg-white border-r border-black relative z-10"
               style={{ pointerEvents: "auto" }}
             >
-              {/* Close Button */}
-              <button
-                onClick={closeOverlay}
-                className="absolute top-6 right-6 w-8 h-8 flex items-center justify-center hover:opacity-60 transition-opacity"
-                aria-label="Close menu"
-              >
-                <svg
-                  width="18"
-                  height="18"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  className="text-black"
-                >
-                  <line x1="18" y1="6" x2="6" y2="18" />
-                  <line x1="6" y1="6" x2="18" y2="18" />
-                </svg>
-              </button>
+              {/* Dropdown Header */}
+              <div className="px-6 py-4 border-b border-black">
+                <button onClick={closeOverlay}>
+                  <X className="w-6 h-6" />
+                </button>
+              </div>
 
               {/* Subcategories List */}
-              <div className="pt-24 px-8 pb-8">
+              <div className="pt-8 px-8 pb-8">
                 {activeDropdown === "pflanzen" && (
                   <div className="space-y-6">
                     <Link
-                      href="/studio/all"
+                      href="/pflanzen/all"
                       className="block font-dmsans text-[13px] uppercase tracking-[0.1em] text-black hover:opacity-60 transition-opacity"
                       onClick={closeOverlay}
                     >
                       Discover
                     </Link>
                     <Link
-                      href="/studio/havanna-art-gallery"
+                      href="/pflanzen/hotel-marrakech"
                       className="block font-dmsans text-[13px] uppercase tracking-[0.1em] text-black hover:opacity-60 transition-opacity"
                       onClick={closeOverlay}
                     >
-                      Havanna Art Gallery
+                      Hotel Marrakech
                     </Link>
                     <Link
-                      href="/studio/tokyo-loft"
+                      href="/pflanzen/berlin-loft"
                       className="block font-dmsans text-[13px] uppercase tracking-[0.1em] text-black hover:opacity-60 transition-opacity"
                       onClick={closeOverlay}
                     >
-                      Tokyo Loft
+                      Berlin Loft
                     </Link>
                     <Link
-                      href="/studio/casa-firenze"
+                      href="/pflanzen/rio-de-janeiro-studio"
                       className="block font-dmsans text-[13px] uppercase tracking-[0.1em] text-black hover:opacity-60 transition-opacity"
                       onClick={closeOverlay}
                     >
-                      Casa Firenze
+                      Rio de Janeiro Studio
                     </Link>
                     <Link
-                      href="/studio/classic"
+                      href="/pflanzen/palermo-sharehouse"
                       className="block font-dmsans text-[13px] uppercase tracking-[0.1em] text-black hover:opacity-60 transition-opacity"
                       onClick={closeOverlay}
                     >
-                      Classic
+                      Palermo Sharehouse
                     </Link>
                     <Link
-                      href="/studio/grandeur"
+                      href="/pflanzen/copenhagen-atelier"
                       className="block font-dmsans text-[13px] uppercase tracking-[0.1em] text-black hover:opacity-60 transition-opacity"
                       onClick={closeOverlay}
                     >
-                      Grandeur
+                      Copenhagen Atelier
                     </Link>
                     <Link
-                      href="/studio/petite"
+                      href="/pflanzen/fundus-oase"
                       className="block font-dmsans text-[13px] uppercase tracking-[0.1em] text-black hover:opacity-60 transition-opacity"
                       onClick={closeOverlay}
                     >
-                      Petite
-                    </Link>
-                    <Link
-                      href="/studio/oasis-05"
-                      className="block font-dmsans text-[13px] uppercase tracking-[0.1em] text-black hover:opacity-60 transition-opacity"
-                      onClick={closeOverlay}
-                    >
-                      Oasis-05
+                      Fundus Oase
                     </Link>
                   </div>
                 )}
@@ -672,26 +761,6 @@ function Navigation() {
               className="flex-1 bg-gray-200 relative"
               style={{ pointerEvents: "auto" }}
             >
-              {/* Close Button for Right Side */}
-              <button
-                onClick={closeOverlay}
-                className="absolute top-6 right-6 w-8 h-8 flex items-center justify-center bg-white/90 hover:bg-white transition-colors z-20"
-                aria-label="Close menu"
-              >
-                <svg
-                  width="18"
-                  height="18"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  className="text-black"
-                >
-                  <line x1="18" y1="6" x2="6" y2="18" />
-                  <line x1="6" y1="6" x2="18" y2="18" />
-                </svg>
-              </button>
-
               {/* Lifestyle Image Placeholder */}
               <div className="w-full h-full bg-gradient-to-br from-gray-300 to-gray-400 flex items-center justify-center">
                 <span className="font-dmsans text-sm text-gray-600 uppercase tracking-wider">
@@ -701,6 +770,306 @@ function Navigation() {
             </div>
           </div>
         </div>
+      )}
+
+      {/* Cart Sidebar */}
+      {cartOpen && (
+        <>
+          {/* Overlay */}
+          <div 
+            className="fixed inset-0 bg-black bg-opacity-30 z-40"
+            onClick={() => setCartOpen(false)}
+          />
+
+          {/* Cart Sidebar - 1/3 rechts */}
+          <div className="fixed top-0 right-0 h-full w-full lg:w-1/3 bg-white z-50 flex flex-col">
+            
+            {/* Header - Orange */}
+            <div className="bg-orange-500 flex items-center justify-between px-6 h-[48px]">
+              <h2 className="text-white text-sm font-bold uppercase tracking-wider">
+                CART ({cartCount})
+              </h2>
+              <button 
+                onClick={() => setCartOpen(false)}
+                className="text-white hover:opacity-80"
+              >
+                <X className="w-6 h-6" />
+              </button>
+            </div>
+
+            {/* Cart Items - Scrollable */}
+            <div className="flex-1 overflow-y-auto p-6">
+              {cartItems.length === 0 ? (
+                <div className="text-center py-12">
+                  <p className="text-sm text-gray-600 mb-4">
+                    Dein Warenkorb ist leer
+                  </p>
+                  <button
+                    onClick={() => setCartOpen(false)}
+                    className="text-sm underline hover:opacity-60"
+                  >
+                    Weiter einkaufen
+                  </button>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {cartItems.map((item) => (
+                    <div key={item.id} className="border border-black p-4">
+                      <div className="flex gap-4">
+                        <div className="w-20 h-24 bg-gray-100 flex-shrink-0 flex items-center justify-center">
+                          <span className="text-xs text-gray-400">IMAGE</span>
+                        </div>
+                        
+                        <div className="flex-1">
+                          <h3 className="text-sm font-bold mb-1">{item.name}</h3>
+                          <p className="text-xs text-gray-600 mb-2">
+                            Size: {item.size}
+                          </p>
+                          <p className="text-sm font-medium mb-3">
+                            CHF {item.price}
+                          </p>
+
+                          {/* Quantity Controls */}
+                          <div className="flex items-center gap-3">
+                            <button
+                              onClick={() => updateQuantity(item.id, item.quantity - 1)}
+                              className="w-8 h-8 border border-black flex items-center justify-center hover:bg-gray-100"
+                            >
+                              -
+                            </button>
+                            <span className="text-sm font-medium w-8 text-center">
+                              {item.quantity}
+                            </span>
+                            <button
+                              onClick={() => updateQuantity(item.id, item.quantity + 1)}
+                              className="w-8 h-8 border border-black flex items-center justify-center hover:bg-gray-100"
+                            >
+                              +
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* Remove Button */}
+                        <button
+                          onClick={() => removeFromCart(item.id)}
+                          className="hover:opacity-60"
+                        >
+                          <X className="w-5 h-5" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Footer - Sticky */}
+            {cartItems.length > 0 && (
+              <div className="border-t border-black p-6 bg-white">
+                <div className="space-y-3 mb-6">
+                  <div className="flex justify-between text-sm">
+                    <span>Zwischensumme</span>
+                    <span>CHF {cartTotal.toFixed(2)}</span>
+                  </div>
+                  <div className="flex justify-between text-sm">
+                    <span>Versand</span>
+                    <span>KOSTENLOS</span>
+                  </div>
+                  <div className="flex justify-between text-lg font-bold pt-3 border-t border-black">
+                    <span>TOTAL</span>
+                    <span>CHF {cartTotal.toFixed(2)}</span>
+                  </div>
+                </div>
+
+                <div className="space-y-3">
+                  <Link
+                    href="/cart"
+                    onClick={() => setCartOpen(false)}
+                    className="block w-full border-2 border-black bg-white text-black text-center py-3 text-xs font-bold uppercase tracking-wider hover:bg-gray-100 transition-colors"
+                  >
+                    WARENKORB ANSEHEN
+                  </Link>
+                  
+                  <Link
+                    href="/checkout"
+                    onClick={() => setCartOpen(false)}
+                    className="block w-full bg-black text-white text-center py-3 text-xs font-bold uppercase tracking-wider hover:bg-gray-800 transition-colors"
+                  >
+                    ZUR KASSE
+                  </Link>
+                </div>
+              </div>
+            )}
+          </div>
+        </>
+      )}
+
+      {/* Search Overlay */}
+      {searchOpen && (
+        <>
+          {/* Overlay - Startet UNTER dem Header */}
+          <div 
+            className="fixed top-[64px] left-0 right-0 bottom-0 bg-black bg-opacity-50 z-40"
+            onClick={() => {
+              setSearchOpen(false);
+              setSearchQuery('');
+            }}
+          />
+
+          {/* Search Panel - Startet UNTER dem Header */}
+          <div className="fixed top-[64px] left-0 right-0 bg-white z-40 shadow-xl h-[calc(100vh-64px)] flex flex-col">
+            
+            {/* Search Header */}
+            <div className="border-b border-black flex-shrink-0">
+              <div className="max-w-7xl mx-auto px-6 py-6 flex items-center gap-4">
+                
+                {/* Search Icon */}
+                <svg 
+                  width="24" 
+                  height="24" 
+                  viewBox="0 0 24 24" 
+                  fill="none" 
+                  stroke="currentColor" 
+                  strokeWidth="1.5" 
+                  className="flex-shrink-0 text-black"
+                >
+                  <circle cx="11" cy="11" r="8"/>
+                  <path d="m21 21-4.35-4.35"/>
+                </svg>
+                
+                {/* Search Input */}
+                <input
+                  type="text"
+                  placeholder="WHAT ARE YOU LOOKING FOR?"
+                  autoFocus
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="flex-1 text-base uppercase tracking-wider border-none outline-none bg-transparent placeholder:text-gray-400 text-black"
+                />
+                
+                {/* Close Button */}
+                <button 
+                  onClick={() => {
+                    setSearchOpen(false);
+                    setSearchQuery('');
+                  }}
+                  className="hover:opacity-60 transition-opacity"
+                >
+                  <svg 
+                    width="24" 
+                    height="24" 
+                    viewBox="0 0 24 24" 
+                    fill="none" 
+                    stroke="currentColor" 
+                    strokeWidth="2"
+                    className="text-black"
+                  >
+                    <line x1="18" y1="6" x2="6" y2="18"/>
+                    <line x1="6" y1="6" x2="18" y2="18"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            {/* Search Content - Mit max-height für Scrolling */}
+            <div className="max-w-7xl mx-auto px-6 py-8 flex-1 overflow-y-auto">
+              
+              {/* Wenn KEIN Search Query */}
+              {!searchQuery && (
+                <div>
+                  <h3 className="text-xs font-bold uppercase tracking-[0.2em] mb-6 text-black">
+                    MOST SEARCHED
+                  </h3>
+                  
+                  <div className="space-y-3">
+                    {popularSearches.map((term) => (
+                      <button
+                        key={term}
+                        onClick={() => {
+                          setSearchQuery(term);
+                          // Hier später: Suche ausführen
+                        }}
+                        className="block w-full text-left text-sm hover:opacity-60 transition-opacity text-black"
+                      >
+                        {term}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Wenn Search Query vorhanden */}
+              {searchQuery && (
+                <div>
+                  <p className="text-xs uppercase tracking-wider text-gray-600 mb-6">
+                    Searching for "{searchQuery}"...
+                  </p>
+                  
+                  {/* Search Results Grid */}
+                  {searchResults.length > 0 ? (
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+                      {searchResults.map((result, i) => (
+                        <Link
+                          key={i}
+                          href={`/pflanzen/${result.handle || 'monstera-deliciosa'}`}
+                          className="border border-black group cursor-pointer"
+                          onClick={() => setSearchOpen(false)}
+                        >
+                          <div className="aspect-[3/4] bg-gray-100 flex items-center justify-center">
+                            <span className="text-gray-400 text-sm">RESULT {i + 1}</span>
+                          </div>
+                          <div className="bg-white p-6 text-center">
+                            <h4 className="text-sm font-bold uppercase tracking-wide mb-2 text-black">
+                              {result.name || 'PLANT NAME'}
+                            </h4>
+                            <p className="text-sm text-black">CHF {result.price || '450'}</p>
+                          </div>
+                        </Link>
+                      ))}
+                    </div>
+                  ) : (
+                    /* No Results */
+                    searchQuery.length > 2 ? (
+                      <div className="text-center py-12">
+                        <p className="text-sm text-gray-600">
+                          No results found for "{searchQuery}"
+                        </p>
+                        <button 
+                          onClick={() => setSearchQuery('')}
+                          className="mt-4 text-sm underline hover:opacity-60 text-black"
+                        >
+                          Clear search
+                        </button>
+                      </div>
+                    ) : (
+                      /* Placeholder Results wenn Query kurz */
+                      <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+                        {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
+                          <Link
+                            key={i}
+                            href={`/pflanzen/monstera-deliciosa`}
+                            className="border border-black group cursor-pointer"
+                            onClick={() => setSearchOpen(false)}
+                          >
+                            <div className="aspect-[3/4] bg-gray-100 flex items-center justify-center">
+                              <span className="text-gray-400 text-sm">RESULT {i}</span>
+                            </div>
+                            <div className="bg-white p-6 text-center">
+                              <h4 className="text-sm font-bold uppercase tracking-wide mb-2 text-black">
+                                MONSTERA DELICIOSA
+                              </h4>
+                              <p className="text-sm text-black">CHF 450</p>
+                            </div>
+                          </Link>
+                        ))}
+                      </div>
+                    )
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        </>
       )}
     </>
   );
@@ -744,22 +1113,26 @@ function HeroCarousel() {
       <div className="absolute left-1/2 -translate-x-1/2 bottom-[100px] z-10">
         <div className="flex flex-col sm:flex-row gap-4">
           <Link
-            href="/studio/all"
-            className="animated-button-container"
+            href="/pflanzen/all"
+            className="group relative inline-flex items-center justify-center overflow-hidden rounded-[4px] border border-black bg-white px-[28px] py-[14px] font-['Arial'] text-[14px] font-bold uppercase tracking-[0.14em] text-black leading-none whitespace-nowrap"
           >
-            <div className="animated-button">
-              <span className="button-text primary-text">SHOP PLANTS</span>
-              <span className="button-text hover-text">DISCOVER MORE</span>
-            </div>
+            <span className="block transition-transform duration-300 ease-in-out group-hover:-translate-y-full">
+              SHOP PLANTS
+            </span>
+            <span className="absolute left-0 top-full w-full text-center transition-transform duration-300 ease-in-out group-hover:-translate-y-full">
+              SHOP PLANTS
+            </span>
           </Link>
           <Link
             href="/winter-25"
-            className="animated-button-container"
+            className="group relative inline-flex items-center justify-center overflow-hidden rounded-[4px] border border-black bg-white px-[28px] py-[14px] font-['Arial'] text-[14px] font-bold uppercase tracking-[0.14em] text-black leading-none whitespace-nowrap"
           >
-            <div className="animated-button">
-              <span className="button-text primary-text">WINTER COLLECTION</span>
-              <span className="button-text hover-text">EXPLORE</span>
-            </div>
+            <span className="block transition-transform duration-300 ease-in-out group-hover:-translate-y-full">
+              WINTER COLLECTION
+            </span>
+            <span className="absolute left-0 top-full w-full text-center transition-transform duration-300 ease-in-out group-hover:-translate-y-full">
+              WINTER COLLECTION
+            </span>
           </Link>
         </div>
       </div>
@@ -835,8 +1208,11 @@ function ThreeWorldsModule() {
             <a key={w.title} href={`/shop?style=${encodeURIComponent(w.style!)}`} className="block group">
               <div className="relative h-[75vh] overflow-hidden transition duration-300 hover:brightness-105" style={{ backgroundImage: w.gradient }}>
                 <div className="absolute left-1/2 -translate-x-1/2 bottom-[60px] md:bottom-20 flex items-center justify-center">
-                  <div className="opacity-90 transition-all duration-300 ease-out transform group-hover:scale-[1.02] border border-white bg-transparent text-white cursor-pointer px-5 py-2 md:px-7 md:py-2.5 group-hover:bg-black group-hover:border-black">
-                    <span className="font-dmsans uppercase tracking-[0.12em] font-medium text-[12px] md:text-[14px] text-white transition-transform duration-300 ease-out group-hover:[transform:rotateX(-5deg)]">
+                  <div className="group relative inline-flex items-center justify-center overflow-hidden rounded-[4px] border border-black bg-white px-[28px] py-[14px] font-['Arial'] text-[14px] font-bold uppercase tracking-[0.14em] text-black leading-none whitespace-nowrap">
+                    <span className="block transition-transform duration-300 ease-in-out group-hover:-translate-y-full">
+                      {w.title.toUpperCase()}
+                    </span>
+                    <span className="absolute left-0 top-full w-full text-center transition-transform duration-300 ease-in-out group-hover:-translate-y-full">
                       {w.title.toUpperCase()}
                     </span>
                   </div>
@@ -873,8 +1249,11 @@ function ExploreCollectionSlider() {
             <div key={it.name} className="flex flex-col">
               <a href={`/shop?plant=${encodeURIComponent(it.name)}`} className="relative w-full border border-[#E5E5E5] overflow-hidden group" style={{ aspectRatio: "3/4", backgroundImage: it.gradient }}>
                 <div className="absolute inset-0 flex items-center justify-center opacity-0 transition-opacity duration-300 ease-out group-hover:opacity-100">
-                  <div className="absolute left-1/2 -translate-x-1/2 bottom-[60px] transition-all duration-300 ease-out transform group-hover:scale-[1.02] border border-white bg-transparent text-white cursor-pointer px-5 py-2 md:px-6 md:py-2 group-hover:bg-black group-hover:border-black">
-                    <span className="font-dmsans uppercase tracking-[0.12em] text-[12px] font-medium text-white transition-transform duration-300 ease-out group-hover:[transform:rotateX(-5deg)]">
+                  <div className="absolute left-1/2 -translate-x-1/2 bottom-[60px] group relative inline-flex items-center justify-center overflow-hidden rounded-[4px] border border-black bg-white px-[28px] py-[14px] font-['Arial'] text-[14px] font-bold uppercase tracking-[0.14em] text-black leading-none whitespace-nowrap">
+                    <span className="block transition-transform duration-300 ease-in-out group-hover:-translate-y-full">
+                      VIEW PLANT
+                    </span>
+                    <span className="absolute left-0 top-full w-full text-center transition-transform duration-300 ease-in-out group-hover:-translate-y-full">
                       VIEW PLANT
                     </span>
                   </div>
@@ -1052,10 +1431,14 @@ function NewsletterSignup() {
             />
             <button
               type="submit"
-              className="px-6 py-3 font-dmsans text-sm font-semibold uppercase tracking-wider text-white rounded-sm transition-colors duration-300 hover:bg-[var(--milessia-gold)]"
-              style={{ backgroundColor: colors.terracotta }}
+              className="group relative inline-flex items-center justify-center overflow-hidden rounded-[4px] border border-black bg-white px-[28px] py-[14px] font-['Arial'] text-[14px] font-bold uppercase tracking-[0.14em] text-black leading-none whitespace-nowrap"
             >
-              Join
+              <span className="block transition-transform duration-300 ease-in-out group-hover:-translate-y-full">
+                Join
+              </span>
+              <span className="absolute left-0 top-full w-full text-center transition-transform duration-300 ease-in-out group-hover:-translate-y-full">
+                Join
+              </span>
             </button>
           </form>
         ) : (

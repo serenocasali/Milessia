@@ -15,7 +15,7 @@ export default function EmptyCart() {
         
         <div className="space-y-4">
           <Link
-            href="/studio/all"
+            href="/pflanzen/all"
             className="inline-block bg-black text-white px-8 py-4 font-dmsans text-[12px] uppercase tracking-[0.15em] hover:opacity-90 transition-opacity"
           >
             Explore Plants

@@ -21,50 +21,43 @@ export default function StudioPage() {
         <div className="max-w-6xl mx-auto">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             <CollectionCard
-              href="/studio/havanna-art-gallery"
-              title="Havanna Art Gallery"
-              description="Creative spaces where art and nature converge. Plants that inspire and complement artistic expression."
-              mood="Gallery walls, creative energy"
+              href="/pflanzen/hotel-marrakech"
+              title="Hotel Marrakech"
+              description="Shadowed courtyards, earthy tones. Hand-carved wood, woven textiles. Plants rooted in stillness – sculptural silhouettes against aged walls."
+              mood="Meditative, grounded, timeless"
             />
 
             <CollectionCard
-              href="/studio/tokyo-loft"
-              title="Tokyo Loft"
-              description="Urban minimalism meets botanical precision. Clean lines and thoughtful plant placement for city living."
-              mood="Urban zen, minimal elegance"
+              href="/pflanzen/berlin-loft"
+              title="Berlin Loft"
+              description="Raw concrete meets clean lines. Industrial frames, high ceilings. Plants as architectural punctuation – bold forms in open space."
+              mood="Minimal, graphic, intentional"
             />
 
             <CollectionCard
-              href="/studio/casa-firenze"
-              title="Casa Firenze"
-              description="Tuscan warmth and Mediterranean light. Plants that bring the romance of Italian gardens indoors."
-              mood="Terracotta warmth, Italian heritage"
+              href="/pflanzen/rio-de-janeiro-studio"
+              title="Rio de Janeiro Studio"
+              description="Color meets organic form. Curved lines, playful volumes. Plants that move – bold leaves, unexpected shapes, tropical energy contained."
+              mood="Dynamic, sensual, uninhibited"
             />
 
             <CollectionCard
-              href="/studio/classic"
-              title="Classic"
-              description="Timeless plants for enduring spaces. Traditional favorites that never go out of style."
-              mood="Heritage beauty, lasting appeal"
+              href="/pflanzen/palermo-sharehouse"
+              title="Palermo Sharehouse"
+              description="Sun-bleached walls, terracotta warmth. Hand-glazed ceramics, woven textures. Plants that breathe with the Mediterranean rhythm."
+              mood="Warm, tactile, lived-in"
             />
 
             <CollectionCard
-              href="/studio/grandeur"
-              title="Grandeur"
-              description="Statement plants for dramatic spaces. Large-scale botanical architecture that commands attention."
-              mood="Dramatic scale, architectural presence"
+              href="/pflanzen/copenhagen-atelier"
+              title="Copenhagen Atelier"
+              description="Light wood, soft whites, collective calm. Open kitchens, shared tables. Plants as gentle companions – understated, reliable, always present."
+              mood="Airy, balanced, quietly social"
             />
 
             <CollectionCard
-              href="/studio/petite"
-              title="Petite"
-              description="Small plants with big personality. Compact botanical companions for intimate spaces."
-              mood="Intimate spaces, gentle presence"
-            />
-
-            <CollectionCard
-              href="/studio/oasis-05"
-              title="Oasis-05"
+              href="/pflanzen/fundus-oase"
+              title="Fundus Oase"
               description="A curated selection of our most coveted plants. The fifth iteration of our signature collection."
               mood="Curated excellence, signature style"
             />
@@ -82,7 +75,7 @@ export default function StudioPage() {
             Explore our complete selection with advanced filtering and search
           </p>
           <Link
-            href="/studio/all"
+            href="/pflanzen/all"
             className="inline-block bg-black text-white px-8 py-3 font-dmsans text-sm uppercase tracking-wider hover:bg-[#333] transition-colors"
           >
             Shop All Plants

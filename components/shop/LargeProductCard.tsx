@@ -13,7 +13,7 @@ export default function LargeProductCard({ product }: LargeProductCardProps) {
 
   return (
     <Link
-      href={`/studio/${product.handle}`}
+      href={`/pflanzen/${product.handle}`}
       className="relative block w-full h-[60vh] md:h-[70vh] lg:h-[80vh] overflow-hidden group"
     >
       {/* Large Image */}

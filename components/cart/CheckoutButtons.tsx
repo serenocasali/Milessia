@@ -15,7 +15,7 @@ export default function CheckoutButtons({ itemCount }: CheckoutButtonsProps) {
         await redirectToCheckout(cartId);
       } else {
         // If no cart, redirect to all products
-        window.location.href = "/studio/all";
+        window.location.href = "/pflanzen/all";
       }
     }
   };
@@ -30,7 +30,7 @@ export default function CheckoutButtons({ itemCount }: CheckoutButtonsProps) {
       </button>
       
       <Link
-        href="/studio/all"
+        href="/pflanzen/all"
         className="flex-1 border border-black text-center py-4 px-6 font-dmsans text-[12px] uppercase tracking-[0.15em] hover:bg-black hover:text-white transition-colors"
       >
         Continue Shopping

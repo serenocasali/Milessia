@@ -39,7 +39,7 @@ export default function OrderProgressBar({ status }: OrderProgressBarProps) {
             <div key={step.key} className="flex flex-col items-center flex-1">
               <div
                 className={`
-                w-8 h-8 rounded-full border-2 flex items-center justify-center font-dmsans text-[11px] transition-all duration-300
+                w-8 h-8 rounded-full border flex items-center justify-center font-dmsans text-[11px] transition-all duration-300
                 ${isActive
                     ? "bg-black border-black text-white"
                     : "bg-white border-[#E5E5E5] text-[#999]"

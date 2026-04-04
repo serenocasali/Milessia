@@ -61,7 +61,7 @@ async function lookupOrderInShopify(orderNumber: string, email: string) {
   // This is a placeholder structure
 
   const adminAccessToken = process.env.SHOPIFY_ADMIN_ACCESS_TOKEN;
-  const storeDomain = process.env.NEXT_PUBLIC_SHOPIFY_STORE_DOMAIN;
+  const storeDomain = process.env.NEXT_PUBLIC_SHOPIFY_DOMAIN;
 
   if (!adminAccessToken || !storeDomain) {
     console.error("Shopify credentials not configured");

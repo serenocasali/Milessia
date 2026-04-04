@@ -3,7 +3,7 @@ type OrderSummaryProps = {
 };
 
 export default function OrderSummary({ subtotal }: OrderSummaryProps) {
-  const shipping = 0; // Free shipping
+  const shipping: number = 0; // Free shipping
   const total = subtotal + shipping;
 
   return (

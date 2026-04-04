@@ -19,7 +19,7 @@ export default function ProductCard({ product }: ProductCardProps) {
 
   return (
     <Link
-      href={`/studio/${product.handle}`}
+      href={`/pflanzen/${product.handle}`}
       className="block group relative bg-white transition-opacity duration-300 hover:opacity-85"
     >
       {/* Product Image */}

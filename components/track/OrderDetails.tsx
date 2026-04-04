@@ -192,7 +192,7 @@ export default function OrderDetails({ order }: OrderDetailsProps) {
           Print Order
         </button>
         <Link
-          href="/studio/all"
+          href="/pflanzen/all"
           className="flex-1 bg-black text-white py-3 font-dmsans text-[12px] uppercase tracking-[0.15em] text-center hover:opacity-90 transition-opacity"
         >
           Continue Shopping

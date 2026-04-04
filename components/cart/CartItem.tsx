@@ -61,7 +61,7 @@ export default function CartItem({ item }: CartItemProps) {
       <div className="flex flex-col md:flex-row gap-6">
         {/* Product Image */}
         <div className="flex-shrink-0">
-          <Link href={`/studio/${item.title.toLowerCase().replace(/\s+/g, "-")}`}>
+          <Link href={`/pflanzen/${item.title.toLowerCase().replace(/\s+/g, "-")}`}>
             <div
               className="w-[120px] h-[160px] bg-[#F5F5F0] border border-[#E5E5E5]"
               style={{
@@ -78,7 +78,7 @@ export default function CartItem({ item }: CartItemProps) {
           <div className="flex justify-between items-start mb-4">
             <div className="flex-1 min-w-0">
               <Link
-                href={`/studio/${item.title.toLowerCase().replace(/\s+/g, "-")}`}
+                href={`/pflanzen/${item.title.toLowerCase().replace(/\s+/g, "-")}`}
                 className="hover:opacity-70 transition-opacity"
               >
                 <h3 className="font-dmsans text-lg uppercase tracking-[0.05em] font-medium mb-2 text-black">
@@ -146,7 +146,7 @@ export default function CartItem({ item }: CartItemProps) {
               Save for later
             </button>
             <Link
-              href={`/studio/${item.title.toLowerCase().replace(/\s+/g, "-")}`}
+              href={`/pflanzen/${item.title.toLowerCase().replace(/\s+/g, "-")}`}
               className="text-[#666] hover:text-black underline transition-colors"
             >
               Edit

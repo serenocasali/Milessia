@@ -27,7 +27,7 @@ export default function LandingPageButtons() {
   return (
     <div className="landing-buttons flex flex-col sm:flex-row gap-4 justify-center items-center">
       <AnimatedButton
-        href="/studio/all"
+        href="/pflanzen/all"
         primaryText="SHOP PLANTS"
         hoverText="DISCOVER MORE"
       />

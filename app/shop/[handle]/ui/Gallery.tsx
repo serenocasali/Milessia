@@ -34,7 +34,7 @@ export default function Gallery({ images }: { images: any[] }) {
               key={idx}
               onClick={() => setActiveIndex(idx)}
               className={`flex-shrink-0 ${
-                idx === activeIndex ? 'border-2 border-black' : 'border border-gray-300'
+                idx === activeIndex ? 'border border-black' : 'border border-black'
               }`}
             >
               <img 

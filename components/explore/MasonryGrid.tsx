@@ -97,7 +97,7 @@ function ProductBlock({
   
   return (
     <Link
-      href={`/studio/${product.handle}`}
+      href={`/pflanzen/${product.handle}`}
       className="block w-full h-full relative group overflow-hidden bg-[#F5F5F0] border border-[#E5E5E5] transition-all duration-300 hover:shadow-lg hover:-translate-y-1"
     >
       {/* Image */}
